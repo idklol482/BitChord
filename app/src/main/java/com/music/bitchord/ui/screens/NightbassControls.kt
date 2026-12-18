@@ -84,7 +84,7 @@ fun NightbassControls(modifier: Modifier = Modifier) {
         Slider(
             value = speed,
             onValueChange = { AppSettings.setPlaybackSpeed(Math.round(it * 20f) / 20f) },
-            valueRange = 1f..2f,
+            valueRange = 0.25f..2f,
         )
         NbSwitch("Grave", bassOn) { AppSettings.setBassOn(it) }
         Slider(
