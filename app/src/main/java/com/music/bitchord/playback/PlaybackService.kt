@@ -2633,7 +2633,7 @@ class PlaybackService : MediaLibraryService() {
      * [LOOP_MIX_LYRICS_TIMEOUT_MS]: the mask stands in for whatever doesn't come.
      */
     private suspend fun loopMixLyrics(item: MediaItem, durationMs: Long): List<LyricLine>? {
-        if (!AppSettings.syncedLyrics.value) return null
+        if (!(AppSettings.syncedLyrics.value || AppSettings.notifLyrics.value)) return null
         val song = item.toSong()
         return kotlinx.coroutines.withTimeoutOrNull(LOOP_MIX_LYRICS_TIMEOUT_MS) {
             // Only timed lines say when a loop is sung; the file's plain words can't.
@@ -8277,6 +8277,7 @@ class PlaybackService : MediaLibraryService() {
      * cannot be left on stale settings.
      */
     private fun applySettings(player: ExoPlayer) {
+        Nightcore.attach(player)
         player.skipSilenceEnabled = AppSettings.skipSilence.value
         player.setPlaybackSpeed(AppSettings.playbackSpeed.value)
         // Restore persisted shuffle and repeat states on startup. Assign both
@@ -9481,7 +9482,7 @@ class PlaybackService : MediaLibraryService() {
             return
         }
 
-        if (!AppSettings.syncedLyrics.value) {
+        if (!(AppSettings.syncedLyrics.value || AppSettings.notifLyrics.value)) {
             serviceLyrics = null
             stopLyricsTicker()
             return
@@ -9545,7 +9546,7 @@ class PlaybackService : MediaLibraryService() {
         // on a car screen is the distraction its guidelines ask apps to avoid anyway.
         // The lock screen and notification read the same session, so they show the artist
         // too while a car is connected, and the lyric line again once it's gone.
-        val subtitleText = if (!inCar && lines != null && lines.isNotEmpty() && AppSettings.syncedLyrics.value) {
+        val subtitleText = if (!inCar && lines != null && lines.isNotEmpty() && (AppSettings.syncedLyrics.value || AppSettings.notifLyrics.value)) {
             val idx = lines.indexOfLast { it.timeMs <= pos }
             val currentLine = lines.getOrNull(idx)
             if (currentLine != null && !currentLine.isGap && currentLine.text.isNotBlank()) {

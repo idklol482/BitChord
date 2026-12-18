@@ -483,6 +483,13 @@ object AppSettings {
     val equalizerPreset = MutableStateFlow(EqualizerPreset.FLAT)
 
     val playbackSpeed = MutableStateFlow(1.0f)
+    val bassOn = MutableStateFlow(false)
+    val bassLevel = MutableStateFlow(0f)
+    val reverbOn = MutableStateFlow(false)
+    val reverbNoBass = MutableStateFlow(false)
+    val reverbRoom = MutableStateFlow(0f)
+    val reverbMix = MutableStateFlow(0f)
+    val notifLyrics = MutableStateFlow(false)
 
     /** Karaoke is on. For this session only: it starts off at every launch. */
     val karaokeEnabled = MutableStateFlow(false)
@@ -1257,6 +1264,13 @@ object AppSettings {
         equalizerBands.value = readEqualizerBands()
         equalizerPreset.value = EqualizerPreset.matching(equalizerBands.value)
         playbackSpeed.value = prefs.getFloat(KEY_SPEED, 1.0f)
+        bassOn.value = prefs.getBoolean(KEY_BASS_ON, false)
+        bassLevel.value = prefs.getFloat(KEY_BASS_LEVEL, 0f)
+        reverbOn.value = prefs.getBoolean(KEY_REVERB_ON, false)
+        reverbNoBass.value = prefs.getBoolean(KEY_REVERB_NOBASS, false)
+        reverbRoom.value = prefs.getFloat(KEY_REVERB_ROOM, 0f)
+        reverbMix.value = prefs.getFloat(KEY_REVERB_MIX, 0f)
+        notifLyrics.value = prefs.getBoolean(KEY_NOTIF_LYRICS, false)
         karaokeMix.value = com.music.bitchord.ui.player.KaraokeMix(
             vocals = prefs.getFloat(KEY_KARAOKE_LEVEL, 0.2f).coerceIn(0f, 1f),
             drums = prefs.getFloat(KEY_KARAOKE_DRUMS, 1f).coerceIn(0f, 1f),
@@ -1735,6 +1749,41 @@ object AppSettings {
     fun setPlaybackSpeed(value: Float) {
         playbackSpeed.value = value
         prefs.edit().putFloat(KEY_SPEED, value).apply()
+    }
+
+    fun setBassOn(value: Boolean) {
+        bassOn.value = value
+        prefs.edit().putBoolean(KEY_BASS_ON, value).apply()
+    }
+
+    fun setBassLevel(value: Float) {
+        bassLevel.value = value
+        prefs.edit().putFloat(KEY_BASS_LEVEL, value).apply()
+    }
+
+    fun setReverbOn(value: Boolean) {
+        reverbOn.value = value
+        prefs.edit().putBoolean(KEY_REVERB_ON, value).apply()
+    }
+
+    fun setReverbNoBass(value: Boolean) {
+        reverbNoBass.value = value
+        prefs.edit().putBoolean(KEY_REVERB_NOBASS, value).apply()
+    }
+
+    fun setReverbRoom(value: Float) {
+        reverbRoom.value = value
+        prefs.edit().putFloat(KEY_REVERB_ROOM, value).apply()
+    }
+
+    fun setReverbMix(value: Float) {
+        reverbMix.value = value
+        prefs.edit().putFloat(KEY_REVERB_MIX, value).apply()
+    }
+
+    fun setNotifLyrics(value: Boolean) {
+        notifLyrics.value = value
+        prefs.edit().putBoolean(KEY_NOTIF_LYRICS, value).apply()
     }
 
     fun setShowNerdStats(value: Boolean) {
@@ -2746,6 +2795,13 @@ object AppSettings {
     private const val KEY_EQ_BALANCE = "equalizer_balance"
     private const val KEY_EQ_BANDS = "equalizer_bands"
     private const val KEY_SPEED = "playback_speed"
+    private const val KEY_BASS_ON = "bass_on"
+    private const val KEY_BASS_LEVEL = "bass_level"
+    private const val KEY_REVERB_ON = "reverb_on"
+    private const val KEY_REVERB_NOBASS = "reverb_nobass"
+    private const val KEY_REVERB_ROOM = "reverb_room"
+    private const val KEY_REVERB_MIX = "reverb_mix"
+    private const val KEY_NOTIF_LYRICS = "notif_lyrics"
     private const val KEY_KARAOKE_LEVEL = "karaoke_vocal_level"
     private const val KEY_KARAOKE_DRUMS = "karaoke_drums_level"
     private const val KEY_KARAOKE_BASS = "karaoke_bass_level"

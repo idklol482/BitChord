@@ -1,0 +1,28 @@
+name: Nightbass APK
+
+on:
+  push:
+    branches: [nightbass]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    - uses: actions/setup-java@v4
+      with:
+        java-version: '17'
+        distribution: 'temurin'
+        cache: gradle
+    - name: Keystore
+      run: cp keystore.properties.example keystore.properties
+    - name: Local properties
+      run: printf 'LASTFM_API_KEY=\nLASTFM_SECRET=\nLISTEN_TOGETHER_SERVER=\n' > local.properties
+    - name: Build
+      run: |
+        chmod +x gradlew
+        ./gradlew assembleProdDebug
+    - uses: actions/upload-artifact@v4
+      with:
+        name: bitchord-nightbass
+        path: app/build/outputs/apk/prod/debug/*.apk
