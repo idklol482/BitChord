@@ -8715,7 +8715,7 @@ class PlaybackService : MediaLibraryService() {
         }
         scope.launch {
             lyricsSettingChanges(
-                AppSettings.syncedLyrics,
+                combine(AppSettings.syncedLyrics, AppSettings.notifLyrics) { a, b -> a || b },
                 AppSettings.lyricsSources,
                 AppSettings.lyricsSourceOrder,
                 AppSettings.prioritizeSyllableSync,
@@ -10184,7 +10184,7 @@ class PlaybackService : MediaLibraryService() {
             // Nothing queued, nothing to caption: the last track's line stays with it.
             val subtitle = getSubtitle()?.takeIf { wrappedPlayer.currentMediaItem != null }
             return if (!subtitle.isNullOrBlank()) {
-                base.buildUpon().setSubtitle(subtitle).build()
+                nbLyricMetadata(base, subtitle)
             } else {
                 base
             }
@@ -12517,3 +12517,19 @@ internal fun isControllerAllowed(
     automotive ||
     autoCompanion ||
     packageName in TRUSTED_CONTROLLER_PACKAGES
+
+internal fun nbLyricMetadata(base: MediaMetadata, subtitle: String): MediaMetadata {
+    if (!AppSettings.notifLyrics.value || !subtitle.startsWith("♪ ")) {
+        return base.buildUpon().setSubtitle(subtitle).build()
+    }
+    val lyric = subtitle.removePrefix("♪ ")
+    val name = listOfNotNull(base.title?.toString(), base.artist?.toString())
+        .filter { it.isNotBlank() }
+        .joinToString(" - ")
+    return base.buildUpon()
+        .setTitle(lyric)
+        .setDisplayTitle(lyric)
+        .setSubtitle(name)
+        .setArtist(name)
+        .build()
+}
