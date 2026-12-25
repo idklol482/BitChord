@@ -4,6 +4,9 @@ on:
   push:
     branches: [nightbass]
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -24,6 +27,13 @@ jobs:
       run: cp keystore.properties.example keystore.properties
     - name: Local properties
       run: printf 'LASTFM_API_KEY=\nLASTFM_SECRET=\nLISTEN_TOGETHER_SERVER=\n' > local.properties
+    - name: Version
+      run: |
+        B=$(grep 'bitchordVersionName' build.gradle.kts | sed 's/.*= "\(.*\)"/\1/')
+        C=$(grep 'bitchordVersionCode' build.gradle.kts | sed 's/.*= \([0-9]*\).*/\1/')
+        sed -i "s/\(bitchordVersionName\"\] = \).*/\1\"$B.${{ github.run_number }}\"/" build.gradle.kts
+        sed -i "s/\(bitchordVersionCode\"\] = \).*/\1$((C + ${{ github.run_number }}))/" build.gradle.kts
+        grep 'bitchordVersion' build.gradle.kts
     - name: Build
       run: |
         chmod +x gradlew
@@ -34,3 +44,10 @@ jobs:
       with:
         name: bitchord-nightbass
         path: app/build/outputs/apk/prod/debug/*.apk
+    - name: Publish release
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        V=$(grep 'bitchordVersionName' build.gradle.kts | sed 's/.*= "\(.*\)"/\1/')
+        cp $(ls app/build/outputs/apk/prod/debug/*.apk | head -1) BitChord-v$V.apk
+        gh release create v$V BitChord-v$V.apk --title "Nightbass $V" --notes "Nightbass build $V" --latest

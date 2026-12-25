@@ -1360,6 +1360,9 @@ fun NowPlayingScreen(
         loadingText = lyricsLoadingText,
         haptics = haptics,
     )
+    androidx.compose.runtime.LaunchedEffect(lyricsTranslation.displayedLyrics, lyricsTranslation.showingTranslation, song.videoId) {
+        NbTranslationHook.publish(song.videoId, if (lyricsTranslation.showingTranslation) lyricsTranslation.displayedLyrics else null)
+    }
     // The drawer holding the finished card, set the moment Share is confirmed.
     // Nothing is drawn here: the picture is a bitmap and a canvas, which is the
     // phone's to make, so the request is handed down and the sheet comes back

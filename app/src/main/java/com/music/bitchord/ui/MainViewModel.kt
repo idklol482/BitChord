@@ -1,5 +1,6 @@
 package com.music.bitchord.ui
 
+import com.music.bitchord.playback.NbBridge
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -443,6 +444,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         lyricsGeneration += 1
         val generation = lyricsGeneration
         currentLyricsRequest = LyricsRequest(videoId, title, artist, durationMs, album)
+        NbBridge.clear()
         selectedLyricsSource = null
         manualLyricsJobs.values.forEach(Job::cancel)
         manualLyricsJobs.clear()
@@ -598,6 +600,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun showLyricsResult(result: LyricsRepository.Result) {
+        NbBridge.publish(currentLyricsRequest?.videoId, result.lines)
         _lyrics.value = result.lines
         _lyricsSource.value = result.source
         _lyricsChecked.value = true

@@ -9922,8 +9922,8 @@ class PlaybackService : MediaLibraryService() {
     private fun updateLyricSubtitle() {
         val exoPlayer = player ?: return
         val currentSong = exoPlayer.currentMediaItem?.toSong() ?: return
-        val lines = serviceLyrics?.takeIf { serviceLyricsFor == currentSong.videoId }
-        val pos = exoPlayer.currentPosition
+        val lines = nbBridgeLines(currentSong.videoId) ?: serviceLyrics?.takeIf { serviceLyricsFor == currentSong.videoId }
+        val pos = exoPlayer.currentPosition - AppSettings.lyricsOffsetMs.value
         // Not while a car is connected. Each line is a fresh now-playing update, every
         // couple of seconds, and Android Auto redraws Now Playing and its queue on each
         // one: a driver scrolling the queue was thrown back to the top. Lyrics streaming
@@ -12884,4 +12884,11 @@ internal fun nbLyricMetadata(base: MediaMetadata, subtitle: String): MediaMetada
         .setSubtitle(name)
         .setArtist(name)
         .build()
+}
+
+@Suppress("UNCHECKED_CAST")
+internal fun nbBridgeLines(videoId: String): List<LyricLine>? {
+    val hook = com.music.bitchord.ui.player.NbTranslationHook
+    val translated = if (hook.trackId == videoId) hook.lines else null
+    return (translated ?: NbBridge.linesFor(videoId)) as? List<LyricLine>
 }
