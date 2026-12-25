@@ -40,6 +40,8 @@ class DspChain(
     /** First: the vocal mask was computed from the track as decoded, before any shaping. */
     val karaoke: KaraokeProcessor = KaraokeProcessor(),
 ) : FloatAudioProcessor {
+    private val reverb = ReverbStage()
+    private val bass = BassStage()
 
     private var currentSampleRate: Int = 0
     private var processCounter: Long = 0L
@@ -50,7 +52,9 @@ class DspChain(
         spatial.configure(sampleRate, channelCount)
         equalizer.configure(sampleRate, channelCount)
         transition.configure(sampleRate, channelCount)
+        reverb.configure(sampleRate, channelCount)
         loudness.configure(sampleRate, channelCount)
+        bass.configure(sampleRate, channelCount)
     }
 
     /** A new track has begun gaplessly on this sink; see [LoudnessProcessor.onStreamBoundary]. */
@@ -86,6 +90,7 @@ class DspChain(
         spatial.process(block)
         equalizer.process(block)
         transition.process(block)
+        reverb.process(block)
         // The equaliser leaves its overs in place for the stages after it to
         // see; the loudness stage's limiter is what catches whatever survives.
         // Spatial width, transition filtering and echo can all push the mix
@@ -98,6 +103,7 @@ class DspChain(
         )
 
         loudness.process(block)
+        bass.process(block)
     }
 
     @Suppress("DEPRECATION")
@@ -106,7 +112,9 @@ class DspChain(
         spatial.flush()
         equalizer.flush()
         transition.flush()
+        reverb.flush()
         loudness.flush()
+        bass.flush()
     }
 
     override fun reset() {
@@ -115,7 +123,9 @@ class DspChain(
         spatial.reset()
         equalizer.reset()
         transition.reset()
+        reverb.reset()
         loudness.reset()
+        bass.reset()
     }
 
     companion object {

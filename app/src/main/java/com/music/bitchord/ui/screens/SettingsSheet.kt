@@ -1092,6 +1092,18 @@ fun SettingsScreen(
                     onClick = { AppSettings.setHapticFeedbackEnabled(!hapticFeedback) },
                 )
             }
+            row("Velocidade de reprodução", "velocidade", "speed", "nightcore") {
+                NightbassSpeed()
+            }
+            row("Grave", "grave", "bass") {
+                NightbassBass()
+            }
+            row("Reverb", "reverb", "sala", "room") {
+                NightbassReverb()
+            }
+            row("Letra na notificação", "letra", "lyrics", "notificacao", "notification") {
+                NightbassLyrics()
+            }
             val sleepTimerFadeOutTitle = stringResource(R.string.sleep_timer_fade_out)
             row(sleepTimerFadeOutTitle, "sleep", "timer", "fade") {
                 SettingsRow(

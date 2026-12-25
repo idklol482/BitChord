@@ -2712,6 +2712,34 @@ class PlaybackService : MediaLibraryService() {
         )
 
     /**
+<<<<<<< HEAD
+=======
+     * A track's synced lyrics for the loop mix, which lets a loop be vouched
+     * instrumental by when its lines are sung rather than by the vocal model.
+     * Only with synced lyrics switched on, and never for longer than
+     * [LOOP_MIX_LYRICS_TIMEOUT_MS]: the mask stands in for whatever doesn't come.
+     */
+    private suspend fun loopMixLyrics(item: MediaItem, durationMs: Long): List<LyricLine>? {
+        if (!(AppSettings.syncedLyrics.value || AppSettings.notifLyrics.value)) return null
+        val song = item.toSong()
+        return kotlinx.coroutines.withTimeoutOrNull(LOOP_MIX_LYRICS_TIMEOUT_MS) {
+            // Only timed lines say when a loop is sung; the file's plain words can't.
+            song.localUri?.let { EmbeddedLyrics.forUri(this@PlaybackService, it) }
+                ?.takeIf(EmbeddedLyrics::isSynced)
+                ?: LyricsRepository.lyrics(
+                    videoId = song.videoId,
+                    title = song.title,
+                    artist = song.artist,
+                    durationMs = durationMs,
+                    album = song.albumName,
+                    sources = AppSettings.lyricsSources.value,
+                    order = AppSettings.lyricsSourceOrder.value,
+                )?.lines
+        }
+    }
+
+    /**
+>>>>>>> a58e574 (nightbass)
      * Whether Like is offered for [item] — the player's own rule, so no surface
      * shows a heart the player doesn't: there has to be an account to record it
      * against, unless it uses device likes, which are kept in the
@@ -8613,6 +8641,7 @@ class PlaybackService : MediaLibraryService() {
      * cannot be left on stale settings.
      */
     private fun applySettings(player: ExoPlayer) {
+        Nightcore.attach(player)
         player.skipSilenceEnabled = AppSettings.skipSilence.value
         player.setPlaybackSpeed(AppSettings.playbackSpeed.value)
         // Restore persisted shuffle and repeat states on startup. Assign both
@@ -9050,7 +9079,7 @@ class PlaybackService : MediaLibraryService() {
         }
         scope.launch {
             lyricsSettingChanges(
-                AppSettings.syncedLyrics,
+                combine(AppSettings.syncedLyrics, AppSettings.notifLyrics) { a, b -> a || b },
                 AppSettings.lyricsSources,
                 AppSettings.lyricsSourceOrder,
                 AppSettings.prioritizeSyllableSync,
@@ -9837,7 +9866,7 @@ class PlaybackService : MediaLibraryService() {
             return
         }
 
-        if (!AppSettings.syncedLyrics.value) {
+        if (!(AppSettings.syncedLyrics.value || AppSettings.notifLyrics.value)) {
             serviceLyrics = null
             stopLyricsTicker()
             return
@@ -9901,7 +9930,7 @@ class PlaybackService : MediaLibraryService() {
         // on a car screen is the distraction its guidelines ask apps to avoid anyway.
         // The lock screen and notification read the same session, so they show the artist
         // too while a car is connected, and the lyric line again once it's gone.
-        val subtitleText = if (!inCar && lines != null && lines.isNotEmpty() && AppSettings.syncedLyrics.value) {
+        val subtitleText = if (!inCar && lines != null && lines.isNotEmpty() && lines.map { it.timeMs.toLong() }.distinct().size > 2 && (AppSettings.syncedLyrics.value || AppSettings.notifLyrics.value)) {
             val idx = lines.indexOfLast { it.timeMs <= pos }
             val currentLine = lines.getOrNull(idx)
             if (currentLine != null && !currentLine.isGap && currentLine.text.isNotBlank()) {
@@ -10506,7 +10535,7 @@ class PlaybackService : MediaLibraryService() {
             // Nothing queued, nothing to caption: the last track's line stays with it.
             val subtitle = getSubtitle()?.takeIf { wrappedPlayer.currentMediaItem != null }
             return if (!subtitle.isNullOrBlank()) {
-                base.buildUpon().setSubtitle(subtitle).build()
+                nbLyricMetadata(base, subtitle)
             } else {
                 base
             }
@@ -12840,3 +12869,19 @@ internal fun isControllerAllowed(
     automotive ||
     autoCompanion ||
     packageName in TRUSTED_CONTROLLER_PACKAGES
+
+internal fun nbLyricMetadata(base: MediaMetadata, subtitle: String): MediaMetadata {
+    if (!AppSettings.notifLyrics.value || !subtitle.startsWith("♪ ")) {
+        return base.buildUpon().setSubtitle(subtitle).build()
+    }
+    val lyric = subtitle.removePrefix("♪ ")
+    val name = listOfNotNull(base.title?.toString(), base.artist?.toString())
+        .filter { it.isNotBlank() }
+        .joinToString(" - ")
+    return base.buildUpon()
+        .setTitle(lyric)
+        .setDisplayTitle(lyric)
+        .setSubtitle(name)
+        .setArtist(name)
+        .build()
+}
