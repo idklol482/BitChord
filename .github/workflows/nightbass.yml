@@ -38,18 +38,20 @@ jobs:
       run: |
         chmod +x gradlew
         ./gradlew :app:assembleProdDebug --no-daemon
-    - name: Signature
+    - name: Sign
       run: |
+        BT=$(ls -d $ANDROID_HOME/build-tools/*/ | sort -V | tail -1)
         A=$(ls app/build/outputs/apk/prod/debug/*.apk | head -1)
-        $(ls -d $ANDROID_HOME/build-tools/*/ | sort -V | tail -1)apksigner verify --print-certs $A | grep "SHA-256" || true
+        V=$(grep 'bitchordVersionName' build.gradle.kts | sed 's/.*= "\(.*\)"/\1/')
+        ${BT}apksigner sign --ks ~/.android/debug.keystore --ks-pass pass:android --key-pass pass:android --ks-key-alias androiddebugkey --out BitChord-v$V.apk $A
+        ${BT}apksigner verify --print-certs BitChord-v$V.apk | grep "SHA-256"
     - uses: actions/upload-artifact@v4
       with:
         name: bitchord-nightbass
-        path: app/build/outputs/apk/prod/debug/*.apk
+        path: BitChord-v*.apk
     - name: Publish release
       env:
         GH_TOKEN: ${{ github.token }}
       run: |
         V=$(grep 'bitchordVersionName' build.gradle.kts | sed 's/.*= "\(.*\)"/\1/')
-        cp $(ls app/build/outputs/apk/prod/debug/*.apk | head -1) BitChord-v$V.apk
         gh release create v$V BitChord-v$V.apk --title "Nightbass $V" --notes "Nightbass build $V" --latest
