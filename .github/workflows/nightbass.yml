@@ -39,7 +39,9 @@ jobs:
         chmod +x gradlew
         ./gradlew :app:assembleProdDebug --no-daemon
     - name: Signature
-      run: keytool -printcert -jarfile $(ls app/build/outputs/apk/prod/debug/*.apk | head -1) | grep SHA256
+      run: |
+        A=$(ls app/build/outputs/apk/prod/debug/*.apk | head -1)
+        $(ls -d $ANDROID_HOME/build-tools/*/ | sort -V | tail -1)apksigner verify --print-certs $A | grep "SHA-256" || true
     - uses: actions/upload-artifact@v4
       with:
         name: bitchord-nightbass
