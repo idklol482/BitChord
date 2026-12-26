@@ -37,7 +37,7 @@ jobs:
     - name: Build
       run: |
         chmod +x gradlew
-        ./gradlew assembleProdDebug
+        ./gradlew :app:assembleProdDebug --no-daemon
     - name: Signature
       run: keytool -printcert -jarfile $(ls app/build/outputs/apk/prod/debug/*.apk | head -1) | grep SHA256
     - uses: actions/upload-artifact@v4
